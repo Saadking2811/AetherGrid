@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AetherGrid — Namoune Saad Seif el islam</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <!-- D3.js v7 -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════ HEADER -->
+<header id="app-header">
+  <div class="header-left">
+    <span class="logo">&#9670; AetherGrid</span>
+    <span class="subtitle">Nowcasting Météorologique Distribué &mdash; Namoune Saad Seif el islam</span>
+  </div>
+  <div class="header-center" id="scenario-badge">
+    <span id="hdr-sc-name">Chargement...</span>
+    <span id="hdr-sc-phase" class="phase-badge"></span>
+  </div>
+  <div class="header-right">
+    <div class="stat-chip"><span id="hdr-auctions">0</span><small>encheres</small></div>
+    <div class="stat-chip"><span id="hdr-lat">--</span><small>ms lat.</small></div>
+    <div class="stat-chip"><span id="hdr-pirr">--</span><small>PIRR</small></div>
+    <div class="ws-dot" id="ws-dot" title="WebSocket"></div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════ DASHBOARD -->
+<main id="dashboard">
+
+  <!-- ── Colonne gauche : Carte H3 (span 2 rows) ── -->
+  <section class="panel" id="hex-panel" style="grid-area:hex;">
+    <div class="panel-title">
+      Reseau H3 — Vehicules &amp; Drones Coordinateurs
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="flux-btn" title="Afficher le flux de donnees entre composants">Mode Flux</button>
+        <button type="button" id="wx-open-btn" title="Afficher les donnees meteo par cellule H3">Meteo H3</button>
+      </div>
+    </div>
+    <div id="hex-wrap">
+      <svg id="hex-svg">
+        <defs>
+          <filter id="glow-gold" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-green" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-red" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g id="g-hexes"></g>
+        <g id="g-vehicles"></g>
+        <g id="g-drones"></g>
+      </svg>
+      <!-- Legende -->
+      <div id="hex-legend">
+        <span class="leg"><svg width="14" height="14"><rect width="14" height="14" rx="2" fill="#27ae6030" stroke="#27ae60" stroke-width="1.5"/></svg> Region C1 (cols 0-3)</span>
+        <span class="leg"><svg width="14" height="14"><rect width="14" height="14" rx="2" fill="#1a5fa830" stroke="#1a5fa8" stroke-width="1.5"/></svg> Region C2 (cols 4-7)</span>
+        <span class="leg"><svg width="14" height="14"><rect width="14" height="14" rx="2" fill="none" stroke="#d4a017" stroke-width="2.5"/></svg> Cellule enchère</span>
+        <span class="leg"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="#17a4d4"/></svg> Vehicule actif</span>
+        <span class="leg"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="#d4a017"/></svg> Gagnant enchère</span>
+        <span class="leg"><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="#2e8b57"/></svg> Drone Leader</span>
+        <span class="leg"><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="#124886"/></svg> Drone Follower</span>
+        <span class="leg"><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="#555"/></svg> Drone Offline</span>
+        <span class="leg"><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="#e67e22"/></svg> Drone Secours (C3)</span>
+        <span class="leg"><svg width="14" height="14"><polygon points="7,0 14,7 7,14 0,7" fill="none" stroke="#27ae60" stroke-width="1.5"/></svg> Drone Local (1 par cellule)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Coordination Raft ── -->
+  <section class="panel" id="coord-panel" style="grid-area:coord;">
+    <div class="panel-title">Coordination Layer — Raft</div>
+    <div id="coord-body">
+      <!-- Ligne principale : C1 ~~heartbeat~~ C2 -->
+      <div id="coord-main-row">
+        <div class="coord-node" id="cn-1">
+          <div class="coord-icon" id="ci-1">C1</div>
+          <div class="coord-state" id="cs-1">leader</div>
+          <div class="coord-stats" id="cst-1"></div>
+        </div>
+        <div id="coord-hb">
+          <div class="hb-line"></div>
+          <div class="hb-label" id="hb-label">hb 200ms</div>
+        </div>
+        <div class="coord-node" id="cn-2">
+          <div class="coord-icon" id="ci-2">C2</div>
+          <div class="coord-state" id="cs-2">follower</div>
+          <div class="coord-stats" id="cst-2"></div>
+        </div>
+      </div>
+      <!-- Drone de secours C3 (standby) -->
+      <div id="coord-secours-row">
+        <div class="secours-line"></div>
+        <div class="coord-node secours-node" id="cn-3">
+          <div class="coord-icon secours" id="ci-3">C3</div>
+          <div class="coord-state" id="cs-3">standby</div>
+          <div class="coord-stats" id="cst-3"></div>
+        </div>
+      </div>
+    </div>
+    <div id="coord-footer">
+      <span>Elections: <b id="n-elections">0</b></span>
+      <span>Reprise moy.: <b id="avg-recovery">n/a</b></span>
+      <span>Taches perdues: <b id="tasks-lost">0</b></span>
+    </div>
+  </section>
+
+  <!-- ── Radar QA ── -->
+  <section class="panel" id="radar-panel" style="grid-area:radar;">
+    <div class="panel-title">Impact sur les Attributs de Qualite</div>
+    <svg id="radar-svg"></svg>
+    <div id="radar-legend">
+      <span class="leg"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#C65428" stroke-width="2" stroke-dasharray="4,2"/></svg> Avant</span>
+      <span class="leg"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#17a4d4" stroke-width="2.5"/></svg> Apres</span>
+    </div>
+  </section>
+
+  <!-- ── Scenario Panel ── -->
+  <section class="panel" id="scenario-panel" style="grid-area:scenario;">
+    <div class="panel-title">Scenarios — Cliquer pour changer</div>
+    <div id="sc-buttons">
+      <button type="button" class="sc-btn active" data-sc="S1">S1<br/><small>Normal</small></button>
+      <button type="button" class="sc-btn" data-sc="S2">S2<br/><small>Panne C1</small></button>
+      <button type="button" class="sc-btn" data-sc="S3">S3<br/><small>Scalab.</small></button>
+      <button type="button" class="sc-btn" data-sc="S4">S4<br/><small>ATAM</small></button>
+      <button type="button" class="sc-btn" data-sc="S5">S5<br/><small>Bilan</small></button>
+      <button type="button" class="sc-btn" data-sc="S6">S6<br/><small>Zone Vide</small></button>
+    </div>
+    <!-- Controles de vitesse de simulation -->
+    <div id="speed-controls">
+      <span class="speed-label">Vitesse :</span>
+      <button type="button" class="speed-btn" id="sp-pause">Pause</button>
+      <button type="button" class="speed-btn" id="sp-slow">0.5x</button>
+      <button type="button" class="speed-btn active" id="sp-normal">1x</button>
+      <button type="button" class="speed-btn" id="sp-fast">2x</button>
+    </div>
+    <div id="sc-explanation"></div>
+    <div id="sc-graph-notes"></div>
+
+    <!-- Phases S4 heartbeat -->
+    <div id="hb-phases-row" style="display:none;">
+      <div class="hb-phase" id="hbp-0">100ms</div>
+      <div class="hb-phase" id="hbp-1">200ms</div>
+      <div class="hb-phase" id="hbp-2">400ms</div>
+      <div class="hb-phase" id="hbp-3">700ms</div>
+    </div>
+  </section>
+
+  <!-- ── RL Convergence ── -->
+  <section class="panel" id="rl-panel" style="grid-area:rl;">
+    <div class="panel-title">Convergence Q-learning (Dutch Auction)</div>
+    <canvas id="rl-chart"></canvas>
+  </section>
+
+  <!-- ── Latence ── -->
+  <section class="panel" id="lat-panel" style="grid-area:lat;">
+    <div class="panel-title">Latence Encheres (ms) — SC-2</div>
+    <canvas id="lat-chart"></canvas>
+  </section>
+
+  <!-- ── Welfare ── -->
+  <section class="panel" id="welf-panel" style="grid-area:welf;">
+    <div class="panel-title">Welfare Social (Efficacite Collective)</div>
+    <canvas id="welf-chart"></canvas>
+  </section>
+
+  <!-- ── Pipeline ── -->
+  <section class="panel" id="pipe-panel" style="grid-area:pipe;">
+    <div class="panel-title">Pipeline Pub/Sub — Pipe-and-Filter</div>
+    <div id="pipeline-body">
+      <div class="pipe-stage" id="ps-pub">
+        <div class="ps-icon">&#9654;</div>
+        <div class="ps-label">MQTT Broker</div>
+        <div class="ps-count" id="pc-pub">0</div>
+        <div class="ps-sub">weather/raw</div>
+      </div>
+      <div class="pipe-arrow" id="pa-1"><div class="arrow-anim"></div></div>
+      <div class="pipe-stage" id="ps-val">
+        <div class="ps-icon">&#10003;</div>
+        <div class="ps-label">Validation</div>
+        <div class="ps-count" id="pc-val">0</div>
+        <div class="ps-sub">weather/validated</div>
+      </div>
+      <div class="pipe-arrow" id="pa-2"><div class="arrow-anim"></div></div>
+      <div class="pipe-stage" id="ps-agg">
+        <div class="ps-icon">&#8721;</div>
+        <div class="ps-label">Aggregation</div>
+        <div class="ps-count" id="pc-agg">0</div>
+        <div class="ps-sub">weather/aggregated</div>
+      </div>
+      <div class="pipe-arrow" id="pa-3"><div class="arrow-anim"></div></div>
+      <div class="pipe-stage" id="ps-alr">
+        <div class="ps-icon">&#9888;</div>
+        <div class="ps-label">Alertes</div>
+        <div class="ps-count" id="pc-alr">0</div>
+        <div class="ps-sub">weather/alerts</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Scalabilite Edge vs Central ── -->
+  <section class="panel" id="scale-panel" style="grid-area:scale;">
+    <div class="panel-title">Scalabilite : Edge vs Centralise</div>
+    <canvas id="scale-chart"></canvas>
+  </section>
+
+  <!-- ── PIRR ── -->
+  <section class="panel" id="pirr-panel" style="grid-area:pirr;">
+    <div class="panel-title">PIRR — Confidentialite (SC-5)</div>
+    <canvas id="pirr-chart"></canvas>
+  </section>
+
+  <!-- ── Event Stream ── -->
+  <section class="panel" id="event-panel" style="grid-area:events;">
+    <div class="panel-title">Event Stream (Event Sourcing)</div>
+    <ul id="event-list"></ul>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════ FOOTER -->
+<footer id="app-footer">
+  <span class="footer-author">
+    &#9670; <strong>Namoune Saad Seif el islam</strong> &mdash; Chercheur &amp; Implémenteur
+    &nbsp;|&nbsp; Architecture Logicielle Distribuée pour le Nowcasting Météorologique
+    &nbsp;|&nbsp; ESI 2SIL
+  </span>
+  <span class="footer-biblio">
+    Réf. : S. Demil, M. R. Abdmeziem, Y. Challal (IEEE) &mdash;
+    <em>AetherGrid: Distributed Nowcasting for Connected Vehicles</em>
+  </span>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════ MODAL METEO H3 -->
+<div id="wx-modal" class="wx-modal-overlay hidden">
+  <div class="wx-modal-box">
+    <div class="wx-modal-header">
+      <div class="wx-modal-title">
+        <span class="wx-title-icon">&#9670;</span>
+        Meteo par Cellule H3 — Mesures Temps Reel
+      </div>
+      <div class="wx-modal-legend">
+        <span class="wx-leg-dot wx-cold"></span>&lt;10°C
+        <span class="wx-leg-dot wx-fresh"></span>10-18°C
+        <span class="wx-leg-dot wx-mild"></span>18-25°C
+        <span class="wx-leg-dot wx-warm"></span>25-32°C
+        <span class="wx-leg-dot wx-hot"></span>&gt;32°C
+      </div>
+      <button type="button" id="wx-close-btn" class="wx-close-btn">&#x2715;</button>
+    </div>
+    <div class="wx-summary-bar" id="wx-summary-bar">
+      <div class="wx-sum-chip"><span id="wx-sum-cells">0</span><small>cellules</small></div>
+      <div class="wx-sum-chip"><span id="wx-sum-temp">--</span><small>T° moy.</small></div>
+      <div class="wx-sum-chip"><span id="wx-sum-hum">--</span><small>Hum. moy.</small></div>
+      <div class="wx-sum-chip"><span id="wx-sum-wind">--</span><small>Vent moy.</small></div>
+      <div class="wx-sum-chip"><span id="wx-sum-press">--</span><small>Press. moy.</small></div>
+    </div>
+    <div class="wx-cards-grid" id="wx-cards-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ SCRIPTS -->
+<script src="/static/js/hexgrid.js"></script>
+<script src="/static/js/radar.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/coordinator.js"></script>
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
