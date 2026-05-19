@@ -323,9 +323,12 @@ class SimulationEngine:
     # ── Boucle principale ────────────────────────────────────────────
     def _loop(self):
         while self._running:
-            self._handle_commands()
-            self._tick_scenario()
-            self._push_state()
+            try:
+                self._handle_commands()
+                self._tick_scenario()
+                self._push_state()
+            except Exception as exc:
+                print(f"[engine] erreur tick (ignoree): {exc}")
             time.sleep(self.TICK)
 
     def _handle_commands(self):

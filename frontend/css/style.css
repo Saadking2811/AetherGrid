@@ -714,3 +714,274 @@ canvas {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.sim-link { text-decoration: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Modal Flux de Données — Séquence complète de l'architecture
+   ═══════════════════════════════════════════════════════════════ */
+.flux-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 10, 24, 0.90);
+  z-index: 550;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.flux-modal-overlay.hidden { display: none; }
+
+.flux-modal-box {
+  background: #0a1628;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 82vw;
+  max-width: 820px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 48px rgba(0,0,0,.78);
+  overflow: hidden;
+}
+
+.flux-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #071020;
+  flex-shrink: 0;
+}
+
+.flux-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--purple);
+  letter-spacing: 0.4px;
+}
+
+.flux-close-btn {
+  background: transparent;
+  border: 1px solid #2a4a7a;
+  border-radius: 5px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, color 0.2s;
+}
+.flux-close-btn:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* Commune selector bar */
+.flux-commune-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #091730;
+  flex-shrink: 0;
+}
+
+.flux-commune-btn {
+  background: #0d1e38;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all 0.18s;
+}
+.flux-commune-btn small {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+.flux-commune-btn:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: rgba(108,92,231,0.10);
+}
+.flux-commune-btn.active {
+  background: rgba(108,92,231,0.18);
+  border-color: var(--purple);
+  color: var(--purple);
+}
+
+/* Diagram scrollable container */
+.flux-diagram-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 28px 22px;
+}
+
+#flux-diagram { display: flex; flex-direction: column; }
+
+/* ── Node cards ────────────────────────────────────────────────── */
+.fx-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #0d1e38;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.fx-card.fx-orphan   { border-color: var(--red);   background: rgba(192,57,43,.07); }
+.fx-card.fx-covering { border-color: var(--green);  background: rgba(39,174,96,.07); }
+
+.fx-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: -0.5px;
+}
+
+.fx-body { flex: 1; min-width: 0; }
+
+.fx-title {
+  font-size: 0.87rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 2px;
+}
+.fx-sub {
+  font-size: 0.70rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* Dutch auction detail box inside local drone card */
+.fx-auction-box {
+  margin-top: 9px;
+  padding: 8px 10px;
+  background: #060f1e;
+  border: 1px dashed var(--gold);
+  border-radius: 7px;
+}
+.fxa-title {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 7px;
+}
+.fxa-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 18px;
+}
+.fxa-item { display: flex; flex-direction: column; }
+.fxa-label { font-size: 0.60rem; color: var(--muted); }
+.fxa-val   { font-size: 0.80rem; font-weight: 700; color: var(--white); }
+
+/* Data chips (right side of each card) */
+.fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  max-width: 190px;
+}
+.fx-chip {
+  background: #060f1e;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 0.70rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  white-space: nowrap;
+}
+.fxc-lbl { font-size: 0.57rem; font-weight: 400; opacity: 0.72; }
+.fxc-val  { color: var(--white); }
+
+/* ── Connector (arrow between steps) ──────────────────────────── */
+.fx-connector {
+  position: relative;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fx-connector::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--border), var(--cyan));
+  transform: translateX(-50%);
+}
+.fx-connector::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: fx-particle 1.1s linear infinite;
+  z-index: 2;
+  opacity: 0;
+}
+@keyframes fx-particle {
+  0%   { transform: translateY(0);    opacity: 0; }
+  12%  { transform: translateY(5px);  opacity: 0.85; }
+  88%  { transform: translateY(29px); opacity: 0.85; }
+  100% { transform: translateY(34px); opacity: 0; }
+}
+.fx-conn-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: var(--cyan);
+  background: #060f1e;
+  border: 1px solid #1a3a6e;
+  border-radius: 4px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+
+/* ── State-coloured chip variants ─────────────────────────────── */
+.fx-s-leader    { border-color: var(--green)  !important; color: var(--green)  !important; }
+.fx-s-follower  { border-color: var(--blue)   !important; color: var(--cyan)   !important; }
+.fx-s-candidate { border-color: var(--gold)   !important; color: var(--gold)   !important; }
+.fx-s-offline   { border-color: #555          !important; color: #888          !important; }
+.fx-s-active    { border-color: var(--green)  !important; color: var(--green)  !important; }
+.fx-s-covering  { border-color: var(--green)  !important; color: var(--green)  !important; }
+.fx-s-orphan    { border-color: var(--red)    !important; color: var(--red)    !important; }
+.fx-s-idle      { border-color: #555          !important; color: #888          !important; }
+.fx-s-standby   { border-color: #e67e22       !important; color: #e67e22       !important; }

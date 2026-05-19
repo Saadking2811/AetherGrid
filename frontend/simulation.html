@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AetherGrid — Simulation Traitement de T&#226;che</title>
+  <link rel="stylesheet" href="/static/css/simulation.css"/>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ HEADER -->
+<header id="sim-header">
+  <div class="sh-left">
+    <a href="/" class="sh-back">&#8592; Dashboard</a>
+    <span class="sh-logo">&#9670; AetherGrid</span>
+    <span class="sh-title">Simulation — Traitement de T&#226;che Distribu&#233;</span>
+  </div>
+  <div class="sh-center">
+    <button type="button" id="btn-light" class="mode-btn light-btn">
+      &#9711;&ensp;Calcul L&#233;ger — Traitement Local
+    </button>
+    <button type="button" id="btn-heavy" class="mode-btn heavy-btn">
+      &#9654;&ensp;Calcul Lourd — Task Offloading (Dutch Auction)
+    </button>
+  </div>
+  <div class="sh-right">
+    <button type="button" id="btn-step"  class="ctrl-btn" disabled>&#8594; &#201;tape</button>
+    <button type="button" id="btn-auto"  class="ctrl-btn" disabled>&#9654; Auto</button>
+    <button type="button" id="btn-reset" class="ctrl-btn">&#8635; Reset</button>
+    <select id="speed-sel" class="speed-sel">
+      <option value="4000">0.3x (tr&#232;s lent)</option>
+      <option value="2800" selected>0.5x (lent)</option>
+      <option value="1800">1x</option>
+    </select>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════ BODY -->
+<div id="sim-body">
+
+  <!-- ── SVG Visualization ─── -->
+  <div id="sim-svg-wrap">
+    <svg id="sim-svg" viewBox="0 0 1060 500" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="g-cyan"  x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="g-gold"  x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="g-green" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="g-red"   x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <marker id="mk-cyan" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#17a4d4"/>
+        </marker>
+        <marker id="mk-gold" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#d4a017"/>
+        </marker>
+        <marker id="mk-green" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#27ae60"/>
+        </marker>
+        <marker id="mk-red" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+        </marker>
+      </defs>
+
+      <!-- ── H3 Cell hexagon (flat-top, center 195 240 r 145) ── -->
+      <!-- Points: R(340,240) LR(267,365) LL(122,365) L(49,240) UL(122,115) UR(267,115) -->
+      <path id="cell-hex"
+            d="M340,240 L267,365 L122,365 L49,240 L122,115 L267,115 Z"
+            fill="#0a1e38" stroke="#1a3a6e" stroke-width="2"/>
+      <text class="cell-name" x="195" y="103">H3 — Bouzareah</text>
+      <text class="cell-region" x="195" y="118">R&#233;gion C1 — Alger Ouest</text>
+
+      <!-- ── Static connection lines ── -->
+      <line class="conn-line" id="ln-v0-d" x1="155" y1="168" x2="237" y2="233"/>
+      <line class="conn-line" id="ln-v1-d" x1="116" y1="240" x2="237" y2="240"/>
+      <line class="conn-line" id="ln-v2-d" x1="155" y1="312" x2="237" y2="247"/>
+      <line class="conn-line" id="ln-d-c1" x1="294" y1="240" x2="450" y2="202"/>
+      <line class="conn-line" id="ln-c1-va" x1="524" y1="202" x2="566" y2="202"/>
+      <line class="conn-line" id="ln-va-ag" x1="674" y1="202" x2="706" y2="202"/>
+      <line class="conn-line" id="ln-ag-al" x1="814" y1="202" x2="846" y2="202"/>
+
+      <!-- ── Vehicles ── -->
+      <g id="g-v0" class="veh-g">
+        <circle id="v0-body" class="veh-circle" cx="130" cy="160" r="28"/>
+        <text class="veh-lbl" x="130" y="165">V0</text>
+        <text class="veh-cap" x="130" y="178">cap=8</text>
+      </g>
+      <g id="g-v1" class="veh-g">
+        <circle id="v1-body" class="veh-circle" cx="90" cy="240" r="28"/>
+        <text class="veh-lbl" x="90" y="245">V1</text>
+        <text class="veh-cap" x="90" y="258">cap=5</text>
+      </g>
+      <g id="g-v2" class="veh-g">
+        <circle id="v2-body" class="veh-circle" cx="130" cy="320" r="28"/>
+        <text class="veh-lbl" x="130" y="325">V2</text>
+        <text class="veh-cap" x="130" y="338">cap=7</text>
+      </g>
+
+      <!-- ── Local H3 Drone (diamond) ── -->
+      <g id="g-drone">
+        <polygon id="drone-body" class="drone-local"
+                 points="265,208 297,240 265,272 233,240"/>
+        <text class="drone-lbl" x="265" y="245">D</text>
+        <text class="drone-sub" x="265" y="258">Local</text>
+      </g>
+
+      <!-- ── Leader Drone C1 ── -->
+      <g id="g-leader">
+        <circle id="leader-body" class="leader-node" cx="487" cy="202" r="36"/>
+        <text class="leader-lbl" x="487" y="197">C1</text>
+        <text class="leader-sub" x="487" y="213">Leader</text>
+      </g>
+
+      <!-- ── Pipeline stages ── -->
+      <g id="g-valid">
+        <rect id="valid-rect" class="pipe-rect" x="566" y="178" width="108" height="48" rx="8"/>
+        <text class="pipe-lbl" x="620" y="198">Validation</text>
+        <text class="pipe-topic" x="620" y="213">Pipe-Filter</text>
+      </g>
+      <g id="g-agg">
+        <rect id="agg-rect" class="pipe-rect" x="706" y="178" width="108" height="48" rx="8"/>
+        <text class="pipe-lbl" x="760" y="198">Agr&#233;gation</text>
+        <text class="pipe-topic" x="760" y="213">nowcast</text>
+      </g>
+      <g id="g-alert">
+        <circle id="alert-body" class="alert-node" cx="880" cy="202" r="34"/>
+        <text class="alert-lbl" x="880" y="196">&#9888;</text>
+        <text class="alert-sub" x="880" y="213">Alerte</text>
+      </g>
+
+      <!-- ── Data Center label ── -->
+      <g id="g-dc">
+        <rect class="dc-rect" x="960" y="178" width="88" height="48" rx="8"/>
+        <text class="dc-lbl" x="1004" y="198">Data</text>
+        <text class="dc-lbl" x="1004" y="213">Center</text>
+      </g>
+      <line class="conn-line" x1="914" y1="202" x2="958" y2="202"/>
+
+      <!-- ── Dutch Auction panel (hidden by default) ── -->
+      <g id="g-auction" style="display:none">
+        <rect class="auction-bg" x="46" y="385" width="400" height="108" rx="10"/>
+        <text class="auction-title" x="246" y="406">&#9670; Ench&#232;re Hollandaise — Dutch Auction</text>
+        <text class="auction-subtitle" x="246" y="420">Prix courant :</text>
+        <text id="auction-price" class="auction-price-val" x="246" y="442">10.0 DZD</text>
+        <!-- V0 row -->
+        <text class="auction-veh" x="60" y="462">V0 (cap=8) :</text>
+        <rect id="auction-v0-bar" class="auction-bar" x="155" y="449" width="160" height="17" rx="4"/>
+        <text id="auction-v0-status" class="auction-status" x="325" y="463">en attente...</text>
+        <!-- V2 row -->
+        <text class="auction-veh" x="60" y="483">V2 (cap=7) :</text>
+        <rect id="auction-v2-bar" class="auction-bar" x="155" y="470" width="160" height="17" rx="4"/>
+        <text id="auction-v2-status" class="auction-status" x="325" y="484">en attente...</text>
+      </g>
+
+      <!-- ── Dynamic layers ── -->
+      <g id="g-particles"></g>
+      <g id="g-chips"></g>
+      <g id="g-labels"></g>
+    </svg>
+  </div>
+
+  <!-- ── Info Panel ── -->
+  <div id="sim-info">
+
+    <!-- Step description -->
+    <div id="step-box">
+      <div id="step-header">
+        <span id="step-num" class="step-badge">0 / ?</span>
+        <span id="step-title">S&#233;lectionner un mode</span>
+      </div>
+      <div id="step-body">Cliquez sur <strong>Calcul L&#233;ger</strong> ou <strong>Calcul Lourd</strong> pour d&#233;marrer la simulation pas &#224; pas.</div>
+    </div>
+
+    <!-- QA Attributes -->
+    <div id="qa-panel">
+      <div class="info-section-title">&#9670; Attributs de Qualit&#233;</div>
+      <div class="qa-row">
+        <span class="qa-lbl">SC-1 Disponibilit&#233;</span>
+        <div class="qa-track"><div class="qa-fill" id="qa-dispo" style="width:88%"></div></div>
+        <span class="qa-val" id="qa-dispo-v">0.88</span>
+      </div>
+      <div class="qa-row">
+        <span class="qa-lbl">SC-2 Performance</span>
+        <div class="qa-track"><div class="qa-fill perf" id="qa-perf" style="width:82%"></div></div>
+        <span class="qa-val" id="qa-perf-v">0.82</span>
+      </div>
+      <div class="qa-row">
+        <span class="qa-lbl">SC-3 Int&#233;rop&#233;rabilit&#233;</span>
+        <div class="qa-track"><div class="qa-fill interop" id="qa-interop" style="width:78%"></div></div>
+        <span class="qa-val" id="qa-interop-v">0.78</span>
+      </div>
+      <div class="qa-row">
+        <span class="qa-lbl">SC-5 S&#233;curit&#233;/PIRR</span>
+        <div class="qa-track"><div class="qa-fill sec" id="qa-sec" style="width:70%"></div></div>
+        <span class="qa-val" id="qa-sec-v">0.70</span>
+      </div>
+    </div>
+
+    <!-- Event log -->
+    <div id="event-log-box">
+      <div class="info-section-title">&#9670; Event Stream</div>
+      <ul id="sim-events"></ul>
+    </div>
+
+  </div>
+</div>
+
+<script src="/static/js/simulation.js"></script>
+</body>
+</html>

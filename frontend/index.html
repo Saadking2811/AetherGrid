@@ -40,6 +40,7 @@
       <div style="display:flex;gap:6px;">
         <button type="button" id="flux-btn" title="Afficher le flux de donnees entre composants">Mode Flux</button>
         <button type="button" id="wx-open-btn" title="Afficher les donnees meteo par cellule H3">Meteo H3</button>
+        <a href="/sim" target="_blank" class="sim-link"><button type="button" title="Simulation pas-a-pas du traitement de tache">&#9654; Simulation</button></a>
       </div>
     </div>
     <div id="hex-wrap">
@@ -267,6 +268,23 @@
       <div class="wx-sum-chip"><span id="wx-sum-press">--</span><small>Press. moy.</small></div>
     </div>
     <div class="wx-cards-grid" id="wx-cards-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ MODAL FLUX DE DONNÉES -->
+<div id="flux-modal" class="flux-modal-overlay hidden">
+  <div class="flux-modal-box">
+    <div class="flux-modal-header">
+      <div class="flux-modal-title">
+        <span>&#9670;</span>
+        Flux de Données — Architecture Distribuée AetherGrid
+      </div>
+      <button type="button" id="flux-close-btn" class="flux-close-btn">&#x2715;</button>
+    </div>
+    <div class="flux-commune-bar" id="flux-commune-bar"></div>
+    <div class="flux-diagram-wrap">
+      <div id="flux-diagram"></div>
+    </div>
   </div>
 </div>
 

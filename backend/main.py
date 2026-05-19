@@ -38,6 +38,11 @@ def root():
     return FileResponse(os.path.join(FRONTEND, "index.html"))
 
 
+@app.get("/sim")
+def simulation_page():
+    return FileResponse(os.path.join(FRONTEND, "simulation.html"))
+
+
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 
@@ -64,9 +69,9 @@ async def ws_endpoint(ws: WebSocket):
             except asyncio.TimeoutError:
                 pass
 
-            # Ping keepalive toutes les 10 secondes (~33 frames a 0.30s)
+            # Ping keepalive toutes les 5 secondes (~17 frames a 0.30s)
             frame += 1
-            if frame % 33 == 0:
+            if frame % 17 == 0:
                 await ws.send_text('{"ping":1}')
 
             await asyncio.sleep(0.30)
